@@ -79,6 +79,27 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
 /* Retro arcade overlay; no changes to cinema or ending presentation. */
 #soundToggle{top:146px} @media(max-width:900px){#soundToggle{top:108px}}
 #hud .meterBox{border-radius:8px;border:1px solid #c9aa7860;background:linear-gradient(155deg,#241c16ee,#100c0ae8);box-shadow:0 3px 0 #100b08aa,0 8px 26px #0005}#hud .value{font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:#fff3d4}#hud .label{color:#d5b890}#timingBox{border-radius:10px;border-color:#c7a47370;background:#19120feb}#bar{border-radius:4px;height:28px;background:#6a3b33}#safeZone{background:#44b95d}#perfectZone{background:#ffdf69}#marker{width:5px;background:#fff;box-shadow:0 0 8px #fff}#lossFill{background:linear-gradient(90deg,#ed9a53,#ee5246)}#hintText{font-size:13px}#legend{font-size:11px} @media(max-width:700px){.topRow{gap:4px}.centerTop{gap:4px}.meterBox{padding:7px 6px}.value{font-size:19px}.label,.sub{font-size:9px}#legend{gap:4px;font-size:9px}#hintText{font-size:11px}}
+
+/* v0.09: combo feedback and timing impacts; HUD only, never the cinema. */
+#comboBurst{position:absolute;top:32%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:.9;pointer-events:none;white-space:nowrap;z-index:2;--combo-color:#eaffb5;opacity:.88;filter:drop-shadow(0 5px 5px #160d0ab0)}
+#comboBurst .comboNumber{font-size:clamp(48px,7vw,104px);font-weight:1000;font-style:italic;color:var(--combo-color);letter-spacing:-.065em;-webkit-text-stroke:1.5px #35251b;text-shadow:0 4px 0 #3a281d,0 0 23px color-mix(in srgb,var(--combo-color) 55%,transparent)}
+#comboBurst .comboWord{font-size:clamp(12px,1.7vw,23px);font-weight:1000;font-style:italic;letter-spacing:.20em;color:#fff5dd;text-shadow:0 2px 0 #372419,0 2px 8px #000;margin-top:8px}
+#comboBurst[data-tier="1"]{--combo-color:#ffe36d}#comboBurst[data-tier="2"]{--combo-color:#ffac50}#comboBurst[data-tier="3"]{--combo-color:#ff7d6d}
+#comboBurst.pop{animation:comboPunch .38s cubic-bezier(.17,.8,.25,1) both}
+@keyframes comboPunch{0%{transform:translate(-50%,-50%) scale(.72);opacity:.7}35%{transform:translate(-50%,-50%) scale(1.23);opacity:1}70%{transform:translate(-50%,-50%) scale(.98);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:.88}}
+#barImpactHost{position:relative;isolation:isolate}
+#barImpactLayer{position:absolute;inset:0;overflow:visible;pointer-events:none;z-index:3}
+.timingImpact{position:absolute;left:var(--hit-x);top:50%;width:0;height:0;pointer-events:none;color:var(--hit-color)}
+.timingImpact .impactCore{position:absolute;left:0;top:0;width:16px;height:38px;border-radius:4px;background:currentColor;box-shadow:0 0 16px currentColor;animation:impactCore .32s ease-out forwards}
+.timingImpact .impactRing{position:absolute;left:0;top:0;width:32px;height:32px;border:3px solid currentColor;border-radius:50%;box-shadow:0 0 12px currentColor;animation:impactRing .44s cubic-bezier(.16,.8,.3,1) forwards}
+.timingImpact .impactSpark{position:absolute;left:0;top:0;width:var(--spark-size,5px);height:3px;background:currentColor;border-radius:1px;box-shadow:0 0 6px currentColor;animation:impactSpark .38s ease-out forwards}
+#bar.barImpact{animation:barImpact .3s ease-out}
+@keyframes barImpact{0%{box-shadow:0 0 0 2px var(--hit-color),0 0 25px var(--hit-color),inset 0 0 13px var(--hit-color)}100%{box-shadow:0 0 0 0 transparent,inset 0 0 0 transparent}}
+@keyframes impactCore{0%{opacity:1;transform:translate(-50%,-50%) scale(.45)}32%{opacity:.9;transform:translate(-50%,-50%) scale(1.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(.25,1.65)}}
+@keyframes impactRing{0%{opacity:1;transform:translate(-50%,-50%) scale(.4,.65)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.1,1.9)}}
+@keyframes impactSpark{0%{opacity:1;transform:translate(-50%,-50%) rotate(var(--angle)) scale(1.2)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--angle)) scale(.25)}}
+@media(max-width:700px){#comboBurst{top:35%}#comboBurst .comboNumber{font-size:clamp(40px,10vw,65px)}#comboBurst .comboWord{margin-top:5px}}
+@media(prefers-reduced-motion:reduce){#comboBurst.pop{animation:none}.timingImpact .impactSpark,.timingImpact .impactRing{animation-duration:.16s}#bar.barImpact{animation-duration:.12s}}
 </style>
 </head>
 <body>
@@ -112,13 +133,17 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     </div>
     <div id="warnBanner"></div>
     <div id="dialogueLayer"></div>
+    <div id="comboBurst" class="hidden" aria-hidden="true" data-tier="0"><span class="comboNumber" id="comboBurstNumber">0</span><span class="comboWord">COMBO</span></div>
     <div id="timingWrap">
       <div id="hintText">타이밍 바가 초록 구간에 왔을 때 클릭! 정중앙 노란 구간은 추가 점수</div>
       <div id="timingBox">
-        <div id="bar">
-          <div id="safeZone"></div>
-          <div id="perfectZone"></div>
-          <div id="marker"></div>
+        <div id="barImpactHost">
+          <div id="bar">
+            <div id="safeZone"></div>
+            <div id="perfectZone"></div>
+            <div id="marker"></div>
+          </div>
+          <div id="barImpactLayer" aria-hidden="true"></div>
         </div>
         <div id="legend">
           <div>초록 구간 클릭 = 성공</div>
@@ -300,6 +325,8 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     state.inPerfect = false;
     state.flash = 0;
     state.cameraShake = 0;
+    state.cameraZoom = 1;
+    resetComboEffects();
     state.spilledRice = [];
     state.airborneRice = [];
     state.textPops = [];
@@ -409,6 +436,51 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     document.getElementById('bar').classList.toggle('judged', state.passJudged);
   }
 
+  // Purely visual: no change to judgement, score, speed, or the ending.
+  function zoomTarget(combo){return 1 + .30 * (1 - Math.exp(-Math.max(0,combo)/20));}
+  function updateCameraZoom(dt){
+    const target=zoomTarget(state.combo);
+    state.cameraZoom += (target-state.cameraZoom)*(1-Math.exp(-dt*5.5));
+  }
+  function resetComboEffects(){
+    const el=document.getElementById('comboBurst');
+    el.classList.add('hidden');el.classList.remove('pop');el.dataset.tier='0';
+    document.getElementById('comboBurstNumber').textContent='0';
+    document.getElementById('barImpactLayer').replaceChildren();
+    document.getElementById('bar').classList.remove('barImpact');
+  }
+  function showComboBurst(){
+    const el=document.getElementById('comboBurst');
+    if(state.combo<=0){el.classList.add('hidden');el.classList.remove('pop');return;}
+    document.getElementById('comboBurstNumber').textContent=String(state.combo);
+    el.dataset.tier=state.combo>=50?'3':state.combo>=25?'2':state.combo>=10?'1':'0';
+    el.classList.remove('hidden','pop');void el.offsetWidth;el.classList.add('pop');
+  }
+  function showBarImpact(p,kind){
+    const bar=document.getElementById('bar'), layer=document.getElementById('barImpactLayer');
+    const color=kind==='perfect'?'#ffe66e':kind==='good'?'#a2ffad':'#ff776c';
+    const clamped=Math.max(0,Math.min(1,p));
+    const impact=document.createElement('div');impact.className='timingImpact';
+    impact.style.setProperty('--hit-x',(clamped*100)+'%');
+    impact.style.setProperty('--hit-color',color);
+    for(const c of ['impactCore','impactRing']){const e=document.createElement('i');e.className=c;impact.appendChild(e);}
+    const n=kind==='perfect'?12:kind==='good'?8:6;
+    for(let i=0;i<n;i++){
+      const angle=(i+.25)*Math.PI*2/n, dist=(kind==='perfect'?54:kind==='good'?38:32)+(i%3)*7;
+      const spark=document.createElement('i');spark.className='impactSpark';
+      spark.style.setProperty('--dx',(Math.cos(angle)*dist)+'px');
+      spark.style.setProperty('--dy',(Math.sin(angle)*dist*.72)+'px');
+      spark.style.setProperty('--angle',angle+'rad');
+      spark.style.setProperty('--spark-size',(kind==='perfect'?8:5)+'px');
+      impact.appendChild(spark);
+    }
+    layer.appendChild(impact);
+    while(layer.children.length>4)layer.firstElementChild.remove();
+    setTimeout(()=>impact.remove(),480);
+    bar.style.setProperty('--hit-color',color);
+    bar.classList.remove('barImpact');void bar.offsetWidth;bar.classList.add('barImpact');
+  }
+
   function lossAmount(reason, p){
     if(reason === 'timeout') return 180;
     const distance = Math.max(SAFE_MIN-p, p-SAFE_MAX, 0);
@@ -419,6 +491,8 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     const lost=lossAmount(reason,p);
     state.penalty += lost;
     state.combo = 0;
+    showComboBurst();
+    showBarImpact(p,'bad');
     state.comboBoost *= 0.5;
     state.speed = currentSpeed();
     state.missedCycles += 1;
@@ -446,6 +520,8 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
 
     state.successCount += 1;
     state.combo += 1;
+    showComboBurst();
+    showBarImpact(p,inPerfect?'perfect':'good');
     state.comboBoost = Math.min(MAX_COMBO_BOOST, state.comboBoost + COMBO_ACCEL);
     state.maxCombo = Math.max(state.maxCombo, state.combo);
     state.riceKg = currentRice();
@@ -533,6 +609,7 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
         state.passJudged = false;
       }
 
+      if(state.screen==='playing')updateCameraZoom(dt);
       updateHud();
     } else if(state.screen==='breakupSlowmo'){
       state.sceneAge+=dt;
@@ -895,11 +972,18 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     const shakeY = state.cameraShake ? (Math.random()-0.5) * state.cameraShake : 0;
     ctx.save();
     ctx.translate(shakeX, shakeY);
+    ctx.save();
+    if(state.screen==='playing'){
+      // Keep HUD and timing bar at their original pixel positions.
+      const zoom=state.cameraZoom || 1, ax=W*.49, ay=H*.22;
+      ctx.translate(ax,ay);ctx.scale(zoom,zoom);ctx.translate(-ax,-ay);
+    }
     drawBackground();
     drawCharacter();
     drawWokScene();
     drawCounterMess();
     drawForeground();
+    ctx.restore();
     drawTextPops();
 
     ctx.restore();
