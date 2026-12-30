@@ -233,7 +233,7 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     "하… 나도 참을 만큼 참았어."
   ];
   const TIME_ACCEL=0.0045, COMBO_ACCEL=0.035, MAX_COMBO_BOOST=1.55;
-  const SAFE_MIN=0.39, SAFE_MAX=0.61, PERFECT_MIN=0.47, PERFECT_MAX=0.53, LOSS_LIMIT=250;
+  const SAFE_MIN=0.39, SAFE_MAX=0.61, PERFECT_MIN=0.47, PERFECT_MAX=0.53, LOSS_LIMIT=250, HAPPY_SCORE=100000;
   const state = {
     screen: 'opening',
     sceneAge: 0, tossAge: 0, spillMade: false, photoFall: 0,
@@ -335,6 +335,7 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     state.losingSlowmo = 0;
     state.winPose = 0;
     state.endedByBreakup = false;
+    state.happyEnding = false;
     state.endingFreeze = 0;
     state.sceneAge=0;state.tossAge=0;state.spillMade=false;state.photoFall=0;
     warnBanner.classList.remove('show');
@@ -502,7 +503,8 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     addTextPop(`${reason === 'timeout' ? 'MISS' : 'BAD'} -${lost}개`, W*0.54, H*0.26, '#ff8c7d');
     showWarn(`${reason === 'timeout' ? '미입력' : '타이밍 실패'}! 밥알 ${lost}개를 흘렸다!`);
     if(state.penalty >= LOSS_LIMIT){
-      triggerBreakupEnding();
+      if(state.score >= HAPPY_SCORE) triggerHappyEnding();
+      else triggerBreakupEnding();
     }
     updateHud();
   }
@@ -551,6 +553,11 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     stopMusic();state.screen='breakupSlowmo';state.endedByBreakup=true;state.sceneAge=0;state.endingFreeze=7.8;state.photoFall=0;state.spillMade=false;state.cameraShake=0;state.flash=0;
     hud.classList.add('hidden');soundToggle.classList.add('hidden');cinema.classList.remove('hidden');skipIntro.classList.add('hidden');caption('여자친구','우리 헤어지자');
   }
+  function triggerHappyEnding(){
+    if(state.screen !== 'playing') return;
+    stopMusic();state.screen='happyEnding';state.endedByBreakup=false;state.happyEnding=true;state.sceneAge=0;state.endingFreeze=7.8;state.photoFall=0;state.spillMade=false;state.cameraShake=0;state.flash=0;
+    hud.classList.add('hidden');soundToggle.classList.add('hidden');cinema.classList.remove('hidden');skipIntro.classList.add('hidden');caption('여자친구','우리 헤어지자');
+  }
   function finishToResult(){
     state.screen = 'result';
     hud.classList.add('hidden');
@@ -563,9 +570,9 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     }
     UI.best.textContent = 'BEST ' + Math.floor(state.best).toLocaleString('ko-KR');
 
-    UI.endingTag.textContent = newBest ? 'NEW BEST RECORD!' : 'BREAKUP END';
-    UI.resultTitle.textContent = '이별 엔딩';
-    UI.endingMessage.textContent = '오늘의 볶음밥은 여기까지. 다음에는 얼마나 오래 버틸 수 있을까?';
+    UI.endingTag.textContent = state.happyEnding ? (newBest ? 'HAPPY END · NEW BEST!' : 'HAPPY END') : (newBest ? 'NEW BEST RECORD!' : 'BREAKUP END');
+    UI.resultTitle.textContent = state.happyEnding ? '해피 엔딩' : '이별 엔딩';
+    UI.endingMessage.textContent = state.happyEnding ? '' : '오늘의 볶음밥은 여기까지. 다음에는 얼마나 오래 버틸 수 있을까?';
 
     UI.resultStats.innerHTML = `
       <div class="card"><span>최종 점수</span><b>${Math.floor(state.score).toLocaleString('ko-KR')}</b></div>
@@ -617,9 +624,15 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
       else if(state.sceneAge<4.5)caption('나','넌 무슨 헤어지자는 말을 나 밥 볶을때 하니');
       else {caption('','');state.photoFall=state.sceneAge-4.5;}
       if(state.sceneAge>=7.8)finishToResult();
+    } else if(state.screen==='happyEnding'){
+      state.sceneAge+=dt;
+      if(state.sceneAge<1.6)caption('여자친구','우리 헤어지자');
+      else if(state.sceneAge<4.5)caption('나','넌 무슨 헤어지자는 말을 나 밥 볶을때 하니');
+      else caption('여자친구','아니다, 우리 헤어지지 말자. 밥부터 먹자.');
+      if(state.sceneAge>=7.8)finishToResult();
     }
 
-    if(state.screen !== 'breakupSlowmo') updateParticles(dt);
+    if(state.screen !== 'breakupSlowmo' && state.screen !== 'happyEnding') updateParticles(dt);
     state.cameraShake = Math.max(0, state.cameraShake - dt * 10);
     state.flash = Math.max(0, state.flash - dt * 2.2);
 
@@ -967,7 +980,7 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
 
   function render(){
     ctx.clearRect(0,0,W,H);
-    if((state.screen==='breakupSlowmo'||(state.screen==='result'&&state.endedByBreakup))&&drawPhotoEnding())return;
+    if((state.screen==='breakupSlowmo'||state.screen==='happyEnding'||(state.screen==='result'&&(state.endedByBreakup||state.happyEnding)))&&drawPhotoEnding())return;
     const shakeX = state.cameraShake ? (Math.random()-0.5) * state.cameraShake : 0;
     const shakeY = state.cameraShake ? (Math.random()-0.5) * state.cameraShake : 0;
     ctx.save();
