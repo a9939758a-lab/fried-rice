@@ -135,7 +135,7 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     <div id="dialogueLayer"></div>
     <div id="comboBurst" class="hidden" aria-hidden="true" data-tier="0"><span class="comboNumber" id="comboBurstNumber">0</span><span class="comboWord">COMBO</span></div>
     <div id="timingWrap">
-      <div id="hintText">타이밍 바가 초록 구간에 왔을 때 클릭! 정중앙 노란 구간은 추가 점수</div>
+      <div id="hintText">타이밍 바가 초록 구간에 왔을 때 아무 키나 누르거나 클릭! 정중앙 노란 구간은 추가 점수</div>
       <div id="timingBox">
         <div id="barImpactHost">
           <div id="bar">
@@ -146,8 +146,8 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
           <div id="barImpactLayer" aria-hidden="true"></div>
         </div>
         <div id="legend">
-          <div>초록 구간 클릭 = 성공</div>
-          <div>중앙 노란 구간 클릭 = PERFECT + 보너스</div>
+          <div>초록 구간 입력 = 성공</div>
+          <div>중앙 노란 구간 입력 = PERFECT + 보너스</div>
           <div>미입력: 180개 손실</div>
           <div>시간과 콤보에 따라 가속 · 실수 시 콤보 가속 절반 유지</div>
         </div>
@@ -166,7 +166,7 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     <div class="panel">
       <div class="kicker">오늘 저녁은 무사히.</div>
       <h1 class="title">넌 무슨 헤어지자는 말을<br>나 밥 볶을때 하니</h1>
-      <p class="subtitle">클릭 또는 스페이스바를 눌러 밥 볶기<br>잘못된 타이밍에 볶아서 밥알을 많이 흘리면 게임 오버!</p>
+      <p class="subtitle">아무 키나 누르거나 마우스를 클릭해 밥 볶기<br>잘못된 타이밍에 볶아서 밥알을 많이 흘리면 게임 오버!</p>
       <button id="startBtn" class="primary">게임 시작</button>
     </div>
   </div>
@@ -555,8 +555,8 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
   }
   function triggerHappyEnding(){
     if(state.screen !== 'playing') return;
-    stopMusic();state.screen='happyEnding';state.endedByBreakup=false;state.happyEnding=true;state.sceneAge=0;state.endingFreeze=7.8;state.photoFall=0;state.spillMade=false;state.cameraShake=0;state.flash=0;
-    hud.classList.add('hidden');soundToggle.classList.add('hidden');cinema.classList.remove('hidden');skipIntro.classList.add('hidden');caption('여자친구','우리 헤어지자');
+    stopMusic();state.screen='happyEnding';state.endedByBreakup=false;state.happyEnding=true;state.sceneAge=0;state.endingFreeze=8.4;state.photoFall=0;state.spillMade=false;state.cameraShake=0;state.flash=0;
+    hud.classList.add('hidden');soundToggle.classList.add('hidden');cinema.classList.remove('hidden');skipIntro.classList.add('hidden');caption('여자친구','...근데 이거 진짜 맛있겠다.');
   }
   function finishToResult(){
     state.screen = 'result';
@@ -581,7 +581,7 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
       <div class="card"><span>흘린 밥알</span><b>${state.penalty.toLocaleString('ko-KR')}개</b></div>
       <div class="card"><span>생존 시간</span><b>${formatTime(state.elapsed)}</b></div>
       <div class="card"><span>최고 점수</span><b>${state.best.toLocaleString('ko-KR')}</b></div>
-      <div class="card"><span>성공 클릭</span><b>${state.successCount}</b></div>
+      <div class="card"><span>성공 입력</span><b>${state.successCount}</b></div>
     `;
   }
 
@@ -626,10 +626,10 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
       if(state.sceneAge>=7.8)finishToResult();
     } else if(state.screen==='happyEnding'){
       state.sceneAge+=dt;
-      if(state.sceneAge<1.6)caption('여자친구','우리 헤어지자');
-      else if(state.sceneAge<4.5)caption('나','넌 무슨 헤어지자는 말을 나 밥 볶을때 하니');
-      else caption('여자친구','아니다, 우리 헤어지지 말자. 밥부터 먹자.');
-      if(state.sceneAge>=7.8)finishToResult();
+      if(state.sceneAge<1.9)caption('여자친구','...근데 이거 진짜 맛있겠다.');
+      else if(state.sceneAge<4.7)caption('여자친구','오늘은 안 헤어질게. 같이 먹자.');
+      else caption('','');
+      if(state.sceneAge>=8.4)finishToResult();
     }
 
     if(state.screen !== 'breakupSlowmo' && state.screen !== 'happyEnding') updateParticles(dt);
@@ -1030,10 +1030,12 @@ button{font:inherit;border:none;border-radius:14px;cursor:pointer;transition:tra
     });
     // Pointer input is handled once globally, including the mobile button.
     window.addEventListener('keydown', (e) => {
-      if((e.code === 'Space' || e.code === 'Enter') && state.screen === 'playing'){
-        if(e.repeat) return;
+      if(state.screen === 'playing'){
+        if((e.ctrlKey || e.metaKey || e.altKey) && !['Control','Meta','Alt'].includes(e.key)) return;
+        if(e.code === 'F5' || e.code === 'F11' || e.code === 'F12') return;
         e.preventDefault();
-        hit();
+        if(!e.repeat) hit();
+        return;
       }
       if(e.code === 'Enter' && state.screen === 'title'){
         e.preventDefault();
